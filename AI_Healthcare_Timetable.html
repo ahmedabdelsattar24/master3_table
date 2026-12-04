@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem('aihc-timetable-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<title>AI in Healthcare – Lecture Timetable</title>
+<style>
+/* Google-style minimal design: flat surfaces, 1px dividers, one blue accent, tonal chips, pill buttons.
+   Theme: follows the system by default; the header switch forces light or dark via <html data-theme>. */
+:root{
+  color-scheme:light;
+  --bg:#ffffff;--surface:#ffffff;--surface2:#f8f9fa;--hover:#f1f3f4;
+  --ink:#202124;--mut:#5f6368;--line:#dadce0;
+  --accent:#1a73e8;--accent-ink:#ffffff;--accent-soft:#e8f0fe;--accent-soft-ink:#174ea6;
+  --warn:#b06000;--warn-bg:#fef7e0;--live:#188038;--live-bg:#e6f4ea;--danger:#d93025;
+  --exam:#c5221f;--exam-bg:#fce8e6;--hol:#137333;--hol-bg:#e6f4ea;--adm:#1967d2;--adm-bg:#e8f0fe;--mile:#8430ce;--mile-bg:#f3e8fd;
+  --code-bg-s:80%;--code-bg-l:93%;--code-ink-s:62%;--code-ink-l:28%;--dot-l:46%;
+  --shadow:0 1px 2px rgba(60,64,67,.12),0 1px 3px 1px rgba(60,64,67,.08);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#202124;--surface:#292a2d;--surface2:#2d2e31;--hover:#35363a;
+  --ink:#e8eaed;--mut:#9aa0a6;--line:#3c4043;
+  --accent:#8ab4f8;--accent-ink:#202124;--accent-soft:#2f3b52;--accent-soft-ink:#d2e3fc;
+  --warn:#fdd663;--warn-bg:#3b3318;--live:#81c995;--live-bg:#1f3a2a;--danger:#f28b82;
+  --exam:#f28b82;--exam-bg:#4a2523;--hol:#81c995;--hol-bg:#1f3a2a;--adm:#8ab4f8;--adm-bg:#2f3b52;--mile:#d7aefb;--mile-bg:#3d2c55;
+  --code-bg-s:38%;--code-bg-l:27%;--code-ink-s:85%;--code-ink-l:86%;--dot-l:64%;--shadow:none;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#202124;--surface:#292a2d;--surface2:#2d2e31;--hover:#35363a;
+  --ink:#e8eaed;--mut:#9aa0a6;--line:#3c4043;
+  --accent:#8ab4f8;--accent-ink:#202124;--accent-soft:#2f3b52;--accent-soft-ink:#d2e3fc;
+  --warn:#fdd663;--warn-bg:#3b3318;--live:#81c995;--live-bg:#1f3a2a;--danger:#f28b82;
+  --exam:#f28b82;--exam-bg:#4a2523;--hol:#81c995;--hol-bg:#1f3a2a;--adm:#8ab4f8;--adm-bg:#2f3b52;--mile:#d7aefb;--mile-bg:#3d2c55;
+  --code-bg-s:38%;--code-bg-l:27%;--code-ink-s:85%;--code-ink-l:86%;--dot-l:64%;--shadow:none;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Google Sans Text","Google Sans",Roboto,"Segoe UI","Helvetica Neue",Arial,system-ui,sans-serif;transition:background .2s,color .2s}
+#app{max-width:1040px;margin:0 auto;padding:0 20px 56px}
+h1{font:400 1.375rem/1.3 "Google Sans","Product Sans",Roboto,"Segoe UI",Arial,sans-serif;margin:0;letter-spacing:0}
+h2{font:500 .95rem/1.3 "Google Sans",Roboto,"Segoe UI",Arial,sans-serif;margin:28px 0 10px;color:var(--ink)}
+h3{font-weight:500}
+.sub{color:var(--mut);font-size:.82rem}
+
+/* app bar */
+.appbar{display:flex;gap:12px 20px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:18px 0 14px}
+.brand{display:flex;gap:14px;align-items:center;min-width:0;flex:1 1 380px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent-soft-ink);display:grid;place-items:center;flex:none}
+.logo svg{width:22px;height:22px}
+.appbar-r{display:flex;gap:10px;align-items:center;flex:none}
+
+/* chips */
+.pill{display:inline-block;padding:2px 10px;border-radius:8px;font-size:.74rem;font-weight:500;background:var(--hover);color:var(--mut);white-space:nowrap;line-height:1.5}
+.pill.exam{background:var(--exam-bg);color:var(--exam)}.pill.holiday{background:var(--hol-bg);color:var(--hol)}
+.pill.admin{background:var(--adm-bg);color:var(--adm)}.pill.milestone{background:var(--mile-bg);color:var(--mile)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.live{background:var(--live);color:#fff}
+
+/* profile bar */
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:10px 16px;margin:6px 0 14px;background:var(--surface)}
+.bar label{display:flex;gap:8px;align-items:center;font-size:.82rem;color:var(--mut)}
+select,input[type=text],input[type=number],input[type=time],input[type=search],textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;outline:none;transition:border-color .15s,box-shadow .15s}
+select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+input[type=number]{width:76px}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+textarea{width:100%;font-family:ui-monospace,"Roboto Mono",Menlo,Consolas,monospace;font-size:.78rem}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;color:var(--mut);padding:6px 14px;font:inherit;font-size:.82rem;font-weight:500;cursor:pointer;transition:background .15s}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button:hover{background:var(--hover)}
+.seg button.on{background:var(--accent-soft);color:var(--accent-soft-ink)}
+
+/* tabs */
+.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 18px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{border:0;background:none;color:var(--mut);font:inherit;font-weight:500;padding:12px 16px;cursor:pointer;position:relative;white-space:nowrap;border-radius:8px 8px 0 0;transition:background .15s,color .15s}
+.tabs button:hover{background:var(--hover);color:var(--ink)}
+.tabs button.on{color:var(--accent)}
+.tabs button.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 18px;background:var(--accent);color:var(--accent-ink);border:1px solid transparent;border-radius:99px;font:inherit;font-size:.84rem;font-weight:500;text-decoration:none;cursor:pointer;white-space:nowrap;transition:box-shadow .15s,background .15s,opacity .15s}
+.btn:hover{box-shadow:var(--shadow);opacity:.93}
+.btn:disabled{opacity:.4;cursor:default;box-shadow:none}
+.btn.ghost{background:transparent;color:var(--accent);border-color:var(--line)}
+.btn.ghost:hover{background:var(--accent-soft);box-shadow:none;opacity:1}
+.btn.sm{height:28px;padding:0 14px;font-size:.78rem}
+.btn.danger{background:var(--danger);color:#fff}
+.btn.ghost.danger{background:transparent;color:var(--danger)}
+.nolink{font-size:.78rem;color:var(--warn);font-weight:500}
+
+/* hero (next / live) */
+.hero{background:var(--accent-soft);color:var(--accent-soft-ink);border-radius:16px;padding:16px 20px;margin:0 0 12px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hero .k{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;font-weight:600;opacity:.85}
+.hero .k.live{color:var(--live);opacity:1}
+.hero .t{font:400 1.2rem/1.35 "Google Sans",Roboto,"Segoe UI",Arial,sans-serif;margin:2px 0}
+.hero .m{color:inherit;opacity:.8}
+.hero .btn{background:var(--accent);color:var(--accent-ink)}
+
+/* agenda */
+.week{border:1px solid var(--line);border-radius:16px;margin:0 0 12px;background:var(--surface);overflow:hidden}
+.week>summary{cursor:pointer;padding:12px 18px;display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center;list-style:none;transition:background .15s}
+.week>summary:hover{background:var(--hover)}
+.week>summary::-webkit-details-marker{display:none}
+.week>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(-45deg);transition:transform .15s;margin-right:4px}
+.week[open]>summary::before{transform:rotate(45deg)}
+.week>summary b{font-weight:500;font-size:.95rem}
+.row{display:grid;grid-template-columns:56px 150px 1fr auto;gap:6px 16px;align-items:center;padding:12px 18px;border-top:1px solid var(--line);transition:background .15s}
+.row:hover{background:var(--surface2)}
+.row.live{background:var(--live-bg)}
+.row.past{opacity:.55}
+.row.old{opacity:.6}.row.old .t{text-decoration:line-through}
+.when b{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:500}
+.when span{display:block;font:400 1.05rem/1.2 "Google Sans",Roboto,Arial,sans-serif}
+.time{font-variant-numeric:tabular-nums;font-size:.84rem;color:var(--mut)}
+.t{font-weight:500}
+.what .t::before,.card .t::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:hsl(var(--h) 66% var(--dot-l));margin-right:8px}
+.code{display:inline-block;font-size:.68rem;font-weight:600;letter-spacing:.02em;padding:1px 7px;border-radius:6px;margin-right:6px;background:hsl(var(--h) var(--code-bg-s) var(--code-bg-l));color:hsl(var(--h) var(--code-ink-s) var(--code-ink-l))}
+.m{color:var(--mut);font-size:.8rem}
+.ref{color:var(--mut);font-weight:400;font-size:.8rem}
+.flag{display:inline-block;margin:4px 6px 0 0;font-size:.74rem;color:var(--warn);background:var(--warn-bg);padding:1px 9px;border-radius:8px}
+
+/* week view */
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.day{border:1px solid var(--line);border-radius:16px;padding:12px;min-height:120px;background:var(--surface)}
+.day h3{margin:0 0 10px;font-size:.9rem;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:baseline}
+.day h3 span{color:var(--mut);font-weight:400;font-size:.8rem}
+.card{background:var(--surface2);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card .t{font-size:.84rem}.card .time{margin:2px 0 4px}
+.card.live{box-shadow:0 0 0 2px var(--live)}
+.nav{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.nav b{font-weight:500}
+
+/* tables */
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);font-size:.84rem;vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{color:var(--mut);font-size:.74rem;font-weight:500;background:var(--surface2);white-space:nowrap}
+tbody tr:hover td,tr:hover>td{background:var(--surface2)}
+tr.me td{background:var(--accent-soft)!important}
+tr.cur td{background:var(--live-bg)!important}
+
+/* panels */
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.panel{border:1px solid var(--line);border-radius:16px;padding:14px 18px;background:var(--surface)}
+.panel h3{margin:0 0 8px;font-size:.95rem}
+.names{margin:0;padding:0;list-style:none;font-size:.83rem}
+.names li{padding:5px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+.names li:last-child{border-bottom:0}
+.names li i{font-style:normal;color:var(--mut);min-width:1.8em;text-align:right}
+mark{background:#fdd663;color:#202124;border-radius:3px;padding:0 1px}
+.note{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:.84rem;margin:8px 0}
+.info{background:var(--adm-bg);color:var(--adm);border-radius:12px;padding:10px 14px;font-size:.84rem;margin:8px 0 14px}
+.empty{color:var(--mut);padding:16px;text-align:center;font-size:.84rem}
+ul.log{margin:6px 0 0;padding-left:20px}ul.log li{margin:5px 0}
+
+/* dialog / toast */
+dialog{border:0;border-radius:24px;background:var(--surface);color:var(--ink);width:min(580px,94vw);padding:22px 24px;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+dialog::backdrop{background:rgba(32,33,36,.5)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:.76rem;color:var(--mut)}
+.form .full{grid-column:1/-1}
+.form input,.form select{width:100%}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#323232;color:#fff;padding:10px 20px;border-radius:8px;font-size:.84rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+#toast.on{opacity:1}
+footer{margin-top:32px;color:var(--mut);font-size:.76rem;border-top:1px solid var(--line);padding-top:14px}
+details>summary:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+@media(max-width:820px){
+  .grid4{grid-template-columns:1fr 1fr}.cols3{grid-template-columns:1fr}
+  .row{grid-template-columns:50px 1fr auto}.row .time{grid-column:2/3;grid-row:2}.row .what{grid-column:2/3;grid-row:1}.row .go{grid-row:1/3;grid-column:3}
+}
+@media(max-width:520px){#app{padding:0 12px 48px}.grid4{grid-template-columns:1fr}.form{grid-template-columns:1fr}.week>summary{padding:12px}.row{padding:12px}}
+@media print{.bar,.tabs,.btn,.nav,footer,.seg{display:none!important}body{background:#fff;color:#000}.week{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<!--
+  ============================  HOW TO UPDATE THIS FILE  ============================
+  Everything shown on the page comes from the JSON block below (id="timetable-data").
+  Option A (permanent): edit the JSON here in any text editor and save. Add/change a session,
+        a Teams link, a date, a course title... nothing else in the file needs to change.
+  Option B (in the page): open the "Data" tab, edit sessions in the form, then press
+        "Download updated HTML" to get a new copy of this file with your changes baked in.
+  Edits made in the page are kept in this browser only until you download the updated file;
+  if you later edit the JSON below by hand, the old browser-only edits are discarded automatically.
+  ===================================================================================
+-->
+<script id="timetable-data" type="application/json">
+{
+ "meta": {
+  "title": "AI in Healthcare Program – Third Semester Lecture Schedule (P1)",
+  "institution": "Military Technical College · Armed Forces College of Medicine",
+  "academicYear": "2026/2027",
+  "timezone": "Africa/Cairo",
+  "version": "v3 – last update (P1_TimeTable_last_update)",
+  "lastUpdated": "2026-12-01"
+ },
+ "profile": { "lectureGroup": "G3", "projectNumber": 18 },
+ "calendar": {
+  "firstWeekStart": "2026-11-27",
+  "weeks": 15,
+  "dayOffsets": { "Fri": 0, "Sat": 1, "Sun": 2, "Mon": 3 },
+  "noClass": [
+   { "from": "2027-03-12", "to": "2027-03-15", "label": "Eid al-Fitr break / self-study" }
+  ],
+  "weekNotes": {
+   "3": "Week 3 (starting Fri 11 Dec 2026) is missing from the academic-calendar PDF (it jumps from week 2 to week 4). Treated here as a normal teaching week – confirm with the college."
+  },
+  "events": [
+   { "date": "2026-11-14", "title": "Registration & selection of elective courses", "note": "Registration closes Thu 19 Nov 2026", "type": "admin" },
+   { "date": "2026-11-27", "title": "Semester 1 begins (Week 1)", "type": "milestone" },
+   { "date": "2026-12-25", "title": "Mini exam 1", "type": "exam" },
+   { "date": "2027-01-15", "title": "Mid-semester exam", "type": "exam" },
+   { "date": "2027-02-08", "title": "Ramadan begins", "type": "holiday" },
+   { "date": "2027-02-12", "title": "Mini exam 2", "type": "exam" },
+   { "date": "2027-03-10", "endDate": "2027-03-13", "title": "Eid al-Fitr", "type": "holiday" },
+   { "date": "2027-03-12", "endDate": "2027-03-15", "title": "Self-study", "type": "holiday" },
+   { "date": "2027-03-20", "title": "End-of-semester 1 final exam", "type": "exam" },
+   { "date": "2027-03-27", "endDate": "2027-04-10", "title": "Results announcement & registration", "note": "Registration closes Thu 15 Apr 2027", "type": "admin" },
+   { "date": "2027-04-16", "title": "Semester 2 begins", "type": "milestone" }
+  ]
+ },
+ "courses": [
+  { "id": "IEN731", "code": "IEN 731", "title": "Deep Learning", "hue": 215 },
+  { "id": "IME732", "code": "IME 732", "title": "Generative and Agentic AI for Healthcare", "hue": 275 },
+  { "id": "IME733", "code": "IME 733", "title": "Theranostics and AI Applications", "formerTitle": "Therapeutic Nuclear Medicine and Artificial Intelligence", "hue": 150 },
+  { "id": "IME734", "code": "IME 734", "title": "Biomechanics and Biomaterials in Medicine", "hue": 28 },
+  { "id": "IME735", "code": "IME 735", "title": "Project – Part 1", "hue": 340 }
+ ],
+ "groups": [
+  { "id": "G1", "size": 50, "students": [
+   "Abdalla Emad Abdallah Shehata","Abdelghany Elsayed Mohamed Omar","Abdelrhman Muhamed Abdelghafar","Ahmed Abd Elsattar Atia Mohamed Mousa","Ahmed Abdulaziz Ismat Khourshid",
+   "Ahmed Emad Abdeelhamed Genena","Ahmed Hassan Hassan Rehan","Ahmed Ibrahim Ahmed Mohamed Emara","Ahmed Mohamed Ahmed Abd Elhalim Hawwash","Ahmed Mohamed Dehdah Abdelaziz Elkotait",
+   "Alaa Adel Abd El Aziz Younes","Alaa Elsayed Mabrouk Mohamed Nasr","Alaa Ragab Hani Mohamed","Amal Abdellah Abdelhafez Abdelrahman","Amira Ayman Fahmy Mohamed Elramah",
+   "Asim Abdalaziz Abdalrahman Mohammad Ali Soliman","Asmaa Farrag Elsayed Othman","Asmaa Hesham Ahmed Ismail","Aya Abdelaleem Ismail Diab","Aya Abdelzaher Abdelsamie Mahmoud",
+   "Bassem Ramadan Abdelaziz El-Shazly","Catherine Fahim Youssef Awad","Dalia Mohammed Abouzied Saleh","Dina Salah Mohamed Bendary","Dina Samy Abdelhamed Sayed",
+   "Eman Adel Abd El Bary Nasser","Enjy Ashraf Ali Mahmoud","Esraa Ibrahim Mohamed Hussien Rashwan","Esraa Mahmoud Mohamed Mahmoud Elrouby","Gehad Sayed Ahmed Fadl",
+   "Hany Samy Attallah Mousa","Hebatalla Abdelmaksoud Abdelmonsef Ahmed","Hesham Mohamed Abdelrasheed","Ihab Aly Mohamed Hosny","Loay Salah Mahmoud Swify",
+   "Mahmoud Kotb Ahmed Mohammed","Mahmoud Noah Ibrahim Mosbah","Marwa Elsayed Ahmed Goha Elsayed","Maysa Elazab Solyman Ahmed","Meret Teto Boles Maximus",
+   "Mohamed Khaled Ahmed Abd-Elghany","Omnia Mahmoud Abd-Elfattah","Osama Shaheen Mohamed Eid","Rehab Hamza Hemdan Farag","Rouida Osama Atef Elmorshdy",
+   "Salma Ashraf Mohamed Salem Eldegwy","Shaimaa Ahmed Mostafa Ahmed Desouky","Waleed Fouad Fathalah Omar","Yara Abdelaziz Mostafa Mohammedin","Yara Raafat Hamed Elbarougy"
+  ]},
+  { "id": "G2", "size": 51, "students": [
+   "Abdulrahman Mohammed Mahmoud Khalil","Afnan Awad-Allah Abdelazem Elgnainy","Ahmed Fathy Mohamed Ibrahim","Ahmed Hussein Abdel Kader Othman","Aliaa Adb Allah Mohammed Mostafa",
+   "Aya Taha Abdelfatah Youniss","Basant Tarek Hassan Hassan","Basma Mohamed Maher Hassan","Dalia Ahmed Abdullah Abdelaziz Neseem","Doaa Zainelabdeen Ahmed Abdelhafeez",
+   "Ethar Elsayed Meselhy Ashour","Fatma Elzahraa Abdelmoneim Taha Elshafie","Hanady Abd Allah Mouhamed Mostafa","Heba Mohamed Mahmoud Elgamel","Hossam Eldin Waheed Ahmed Elsayed Khater",
+   "Jana Gamal Ali Abdallah","Lamia Hany Ibraheem Abdelfattah","Leena Amr Mohamed Ali Elsergany","Karim Galal Elsayed Abo Shosha","Lobna Ali Sayed Ali Eissa Morshed",
+   "Maged Mohammed Abdou Mohammed","Mahmoud Mohamed Hussieny Hassanen","Manar Yosry Ahmed Nasr","Mariam Ibrahim Fawzi Mohamed Abdellatif","Mohamed Abdelrahman Morsy Attia",
+   "Mohamed Ayman Mohamed Farouk Abdelghaffar","Mohamed Essam Sayed Sayed Abdelsalam","Mohamed Khaled Fathy Ahmed Sena","Mohamed Mahmoud Mohamed Abdel Hamid Abdel Karem","Mohamed Moharam Mohamed Hussein",
+   "Mohamed Ragab Ahmed Ewais","Mohamed Ramadan Hassan Khalawy","Nada Gamal Taha Desoky","Nada Mohamed Fayez Ibrahim Gebril","Nagat Mohamed Hassan Ali Khattab",
+   "Noha Ahmed Mahmoud Moustafa","Nooralhuda Yasser Mohammed Reyad","Norhan Yasser Ahmed Fahmey Elkholey","Rana Ayman Fahmy Mohamed Elramah","Randa Noureldin Ibrahim Farag",
+   "Reem Emad Eldien Maarouf Osman","Reham Osama Mohamed Kaoud","Salsabil Abdelatty Mohamed Abdelatty Attwa","Samia Alsayed Mohamed Algendy","Shaimaa Yousry Abd El Azim El Sayed",
+   "Shereen Mohamed Fayek Mahmoud El Saadoni","Tarek Elsayed Mahmoud Abu Elein","Yara Hamdy Abdelwahab Megahed","Yasmin Ibrahim Youssef Mansour Maqlad","Yasmine Ali Abdelkader Mahmoud",
+   "Youssef Osama Youssef Mohamed"
+  ]},
+  { "id": "G3", "size": 50, "students": [
+   "Ahmed Ahmed Shaker Abd-Elsalam","Ahmed Ali Ismail Abdelsamad","Ahmed Khaled Mohamed Mohamed Ibrahim","Ahmed Seif Mohamed Soliman Ahmed","Alaa Mohamed Abdelaziz Mohamed",
+   "Alshimaa Mohamed Sorour Ahmed","Amal Mohamed Abdel-Rahman Easa Soliman","Amira Ahmed Hassan Negm","Amira Hashim Ahmed Abdelrahman","Asmaa Abdo Mohammed Ahmed Elalfy",
+   "Asmaa Said Mohamed Abd El Gawad Hedia","Assem Mohamed Ismael Mohamed Emam","Elshimaa Abdelhaseeb Baioumy Elkhouly","Eman Mohamed Nagy Abdel Fattah El Zamely","Esraa Abdullah Mohamed Mohamed Hassan Saleh Elmslmani",
+   "Hamssa Magdi Abde El Ghani","Hebat-Allah Ibrahem Mohamed Ibrahem","Hossam Mohamed Khaudariy Kobesy","Inas Maged Mohamed Elsayed","Islam Tarek Elsayed Abdelnaser",
+   "Khaled Hamdy Hemdan Ahmed","Mahmoud Fathy Ahmed Osman","Mai Nagy Mohammed Abdelmajed","Mazen Mohamed Mokhtar Abdelhafez","Mohammed Ahmed Ahmed Mobarez",
+   "Mona Sami Ali Mohamed Awed","Monier Masoud Gad-Elrab Beshay","Mostafa Sayed Mohamed Yousef","Muhammad Mohsen Muhammad El Sayed Ahmed","Nardine Shafik Naguib Georgy",
+   "Nouran Sami Mohamed Ezzat Mohamed","Nourhan Elbendary Mohamed Thabet","Nourhan Samy Ahmed Salm","Osama Mohammed Abdelmawgoud Alkhazragy","Peter Nader Sedrak Marzouk",
+   "Reem Mohamed Abd Al-Azeem Abd Al-Aziz","Reham Abdel-Maksoud Sayed Mohamed Zayed","Remonda Refaat Rezk Shenouda","Rodenta Magdy Louka Tadres","Rowan Mohamed Ibrahim Mohamed",
+   "Rowida Abdellatif Zarif Hegazy","Sara Mostafa Hassan Aboelela","Sherifa Othman Sayed Mostafa","Shery Dawood Yassa Saleeb","Shimaa Mohamed Mostafa Elshamy",
+   "Soliman Elazab Soliman Ahmed","Tasneem Wael Abdelmawla Kasem","Walaa Mohamed Hussine Kandil","Yahya Zakaria Mahdy Nada","Youssef Amr Mostafa Elnahass Ali Genedy"
+  ]}
+ ],
+ "supervisors": [
+  { "id": "abdelrazik", "name": "Dr. Mohamed Abdelrazik", "short": "Dr. M. Abdelrazik", "lectureGroup": "G1", "projectGroup": 1, "projects": [2, 8, 10, 28] },
+  { "id": "khaled", "name": "Dr. Khaled Abdelfattah", "short": "Dr. Khaled", "lectureGroup": "G1", "projectGroup": 2, "projects": [3, 6, 9, 22] },
+  { "id": "tarek", "name": "Dr. Tarek Ghoniemy", "short": "Dr. Tarek", "lectureGroup": "G2", "projectGroup": 3, "projects": [20, 23, 24, 25] },
+  { "id": "said", "name": "Dr. Ahmed Said", "short": "Dr. A. Said", "lectureGroup": "G2", "projectGroup": 4, "projects": [4, 5, 12, 15] },
+  { "id": "sherif", "name": "Dr. Sherif Morsy", "short": "Dr. Sherif", "lectureGroup": "G2", "projectGroup": 5, "projects": [16, 17, 19, 21] },
+  { "id": "ali", "name": "Dr. Ali Khalifa", "short": "Dr. Ali", "lectureGroup": "G3", "projectGroup": 6, "projects": [29, 30, 31, 32] },
+  { "id": "haddad", "name": "Dr. Mohamed Elhaddad", "short": "Dr. M. Haddad", "lectureGroup": "G3", "projectGroup": 7, "projects": [7, 11, 18, 26] },
+  { "id": "awadallah", "name": "Dr. Ahmed Awadallah", "short": "Dr. A. Awadallah", "lectureGroup": "G3", "projectGroup": 8, "projects": [1, 13, 14, 27] }
+ ],
+ "sessions": [
+  { "id": "dl-lec-g1", "course": "IEN731", "type": "Lecture", "day": "Fri", "start": "14:00", "end": "16:00", "groups": ["G1"], "instructor": "Dr. Mohamed Elshafey", "link": "https://teams.microsoft.com/meet/322437775204502?p=M5P5a5ByO3SCThyfCY", "status": "active" },
+  { "id": "dl-lec-g2", "course": "IEN731", "type": "Lecture", "day": "Fri", "start": "14:00", "end": "16:00", "groups": ["G2"], "instructor": "Dr. Khaled Abdelfattah", "link": "https://teams.microsoft.com/meet/3887967180832516?p=3yZSyH0hXHnyjX3y1A", "status": "active" },
+  { "id": "dl-lec-g3", "course": "IEN731", "type": "Lecture", "day": "Fri", "start": "14:00", "end": "16:00", "groups": ["G3"], "instructor": "Dr. Ali Khalifa", "link": "https://teams.microsoft.com/meet/363576160048081?p=sUSSODHq75nAvzHdwc", "status": "active" },
+
+  { "id": "proj-pr-abdelrazik", "course": "IME735", "type": "Practical", "title": "Project – Part 1 (Practical)", "day": "Fri", "start": "17:00", "end": "19:00", "supervisor": "abdelrazik", "groups": ["G1"], "instructor": "Dr. M. Abdelrazik", "link": "https://teams.microsoft.com/meet/3141308255768612?p=FGcEKLqnG2c5YnAh8C", "status": "active" },
+  { "id": "proj-pr-khaled", "course": "IME735", "type": "Practical", "title": "Project – Part 1 (Practical)", "day": "Fri", "start": "17:00", "end": "19:00", "supervisor": "khaled", "groups": ["G1"], "instructor": "Dr. Khaled", "link": "https://teams.microsoft.com/meet/3690043973741850?p=6Jl7tnCpem8C8tndKo", "status": "active" },
+  { "id": "proj-pr-tarek", "course": "IME735", "type": "Practical", "title": "Project – Part 1 (Practical)", "day": "Fri", "start": "17:00", "end": "19:00", "supervisor": "tarek", "groups": ["G2"], "instructor": "Dr. Tarek", "link": "https://teams.microsoft.com/meet/3928679245312477?p=CMA1gbXou0aSHTvqCr", "status": "active" },
+  { "id": "proj-pr-said", "course": "IME735", "type": "Practical", "title": "Project – Part 1 (Practical)", "day": "Fri", "start": "17:00", "end": "19:00", "supervisor": "said", "groups": ["G2"], "instructor": "Dr. A. Said", "link": "https://teams.microsoft.com/meet/3954993252864658?p=cqsGIznmMY4n4wyGTi", "status": "active" },
+  { "id": "proj-pr-sherif", "course": "IME735", "type": "Practical", "title": "Project – Part 1 (Practical)", "day": "Fri", "start": "17:00", "end": "19:00", "supervisor": "sherif", "groups": ["G2"], "instructor": "Dr. Sherif", "link": "https://teams.microsoft.com/meet/3832514535911104?p=CiRe6mdIH2JueeudaJ", "status": "active" },
+  { "id": "proj-pr-ali", "course": "IME735", "type": "Practical", "title": "Project – Part 1 (Practical)", "day": "Fri", "start": "17:00", "end": "19:00", "supervisor": "ali", "groups": ["G3"], "instructor": "Dr. Ali", "link": "https://teams.microsoft.com/meet/3766595836790716?p=Morn9RkDXaIgyu9TZZ", "status": "active" },
+  { "id": "proj-pr-haddad", "course": "IME735", "type": "Practical", "title": "Project – Part 1 (Practical)", "day": "Fri", "start": "17:00", "end": "19:00", "supervisor": "haddad", "groups": ["G3"], "instructor": "Dr. M. Haddad", "link": "https://teams.microsoft.com/meet/3403260713634076?p=szSNBuSflBVdGvpkNh", "status": "active" },
+  { "id": "proj-pr-awadallah", "course": "IME735", "type": "Practical", "title": "Project – Part 1 (Practical)", "day": "Fri", "start": "17:00", "end": "19:00", "supervisor": "awadallah", "groups": ["G3"], "instructor": "Dr. A. Awadallah", "link": "https://teams.microsoft.com/meet/3982268015284809?p=HtL6CbIBTPLU4Lgym4", "status": "active" },
+
+  { "id": "dl-prac-g1", "course": "IEN731", "type": "Practical", "day": "Sat", "start": "15:30", "end": "17:30", "groups": ["G1"], "instructor": "Eng. Ahmed Yehia", "link": "https://teams.microsoft.com/meet/3713868422621927?p=9grBLJ9kYqY1D9be2o", "status": "active" },
+  { "id": "dl-prac-g2", "course": "IEN731", "type": "Practical", "day": "Sat", "start": "15:30", "end": "17:30", "groups": ["G2"], "instructor": "Eng. Ahmed Gharib", "link": "https://teams.microsoft.com/meet/3132206189934502?p=N8vEHKrDBvJJdXf5XG", "status": "active" },
+  { "id": "dl-prac-g3", "course": "IEN731", "type": "Practical", "day": "Sat", "start": "15:30", "end": "17:30", "groups": ["G3"], "instructor": "Eng. Hassan Alaa", "link": "https://teams.microsoft.com/meet/3211855788086157?p=Dyy6SiN1Qo7DBYLi48", "status": "active" },
+
+  { "id": "bio-sat", "course": "IME734", "type": "Lecture", "day": "Sat", "start": "18:00", "end": "20:00", "groups": ["all"], "ref": "7", "instructor": "Dr. Safa Mohammed Gamal Osman", "link": "https://teams.microsoft.com/meet/3972803804563578?p=nGNWjgkEyQm1bkKXW5", "status": "active" },
+  { "id": "ther-sat", "course": "IME733", "type": "Lecture", "day": "Sat", "start": "20:30", "end": "22:30", "groups": ["all"], "ref": "12", "instructor": "Prof. Shreen Wageh & Prof. Mohammed Abdel Razek", "link": "https://teams.microsoft.com/meet/3488227752886451?p=nSx1pbPhtUS4z3Wp8J", "status": "active" },
+
+  { "id": "ther-sun", "course": "IME733", "type": "Lecture", "day": "Sun", "start": "17:30", "end": "19:30", "groups": ["all"], "ref": "12", "instructor": "Prof. Shreen Wageh & Prof. Mohammed Abdel Razek", "link": "https://teams.microsoft.com/meet/3389345025288031?p=VLJbJzjrnh6cKJCMcA", "status": "active" },
+  { "id": "genai-sun", "course": "IME732", "type": "Lecture", "day": "Sun", "start": "20:00", "end": "22:00", "groups": ["all"], "ref": "132", "instructor": "Prof. Mohammed Abdel Razek", "link": "https://teams.microsoft.com/meet/3374887599002430?p=mVjYNmOaIxH2MEmGlI", "status": "active" },
+
+  { "id": "genai-mon-g1", "course": "IME732", "type": "Section", "day": "Mon", "start": "17:30", "end": "19:30", "groups": ["G1"], "instructor": "Eng. Ahmed Tarek", "link": "https://teams.microsoft.com/meet/3829925899011989?p=7H2u6yBKIEaF6U70yr", "status": "active", "note": "New in the updated timetable (v2)." },
+  { "id": "genai-mon-g2", "course": "IME732", "type": "Section", "day": "Mon", "start": "17:30", "end": "19:30", "groups": ["G2"], "instructor": "Eng. Ahmed Sami", "link": "https://teams.microsoft.com/meet/3708641065124731?p=6HQRdImANYgAD1KwAR", "status": "active", "note": "New in the updated timetable (v2)." },
+  { "id": "genai-mon-g3", "course": "IME732", "type": "Section", "day": "Mon", "start": "17:30", "end": "19:30", "groups": ["G3"], "instructor": "Eng. Shereen Yousef", "link": "https://teams.microsoft.com/meet/3232284476963086?p=yyA9V7s7isbHM8VVls", "status": "active", "note": "New in the updated timetable (v2)." },
+  { "id": "bio-mon", "course": "IME734", "type": "Lecture", "day": "Mon", "start": "17:30", "end": "19:30", "groups": ["all"], "ref": "7", "instructor": "Dr. Safa Mohammed Gamal Osman", "link": "https://teams.microsoft.com/meet/3858522552574956?p=73YZ54cL2MoeJdcdFA", "status": "active", "flags": ["Listed in the same 5:30–7:30 PM cell as the Gen. & Agentic AI sections; the PDF gives no separate times – confirm which applies"] },
+
+  { "id": "proj-lec-abdelrazik", "course": "IME735", "type": "Lecture", "title": "Project – Part 1 (Lecture)", "day": "Mon", "start": "20:00", "end": "22:00", "supervisor": "abdelrazik", "groups": ["G1"], "instructor": "Dr. M. Abdelrazik", "link": "https://teams.microsoft.com/meet/3290758329113928?p=SgneGNe2TiaHHgJOc2", "status": "active" },
+  { "id": "proj-lec-khaled", "course": "IME735", "type": "Lecture", "title": "Project – Part 1 (Lecture)", "day": "Mon", "start": "20:00", "end": "22:00", "supervisor": "khaled", "groups": ["G1"], "instructor": "Dr. Khaled", "link": "https://teams.microsoft.com/meet/3204897033554410?p=zscYRPHaSAx4Pqf2Qf", "status": "active" },
+  { "id": "proj-lec-tarek", "course": "IME735", "type": "Lecture", "title": "Project – Part 1 (Lecture)", "day": "Mon", "start": "20:00", "end": "22:00", "supervisor": "tarek", "groups": ["G2"], "instructor": "Dr. Tarek", "link": "https://teams.microsoft.com/meet/3788305834369429?p=j2uMZUswZZZqb164KD", "status": "active" },
+  { "id": "proj-lec-said", "course": "IME735", "type": "Lecture", "title": "Project – Part 1 (Lecture)", "day": "Mon", "start": "20:00", "end": "22:00", "supervisor": "said", "groups": ["G2"], "instructor": "Dr. A. Said", "link": "https://teams.microsoft.com/meet/3675758158688383?p=oPjPMjxgDsD7Spxpkx", "status": "active" },
+  { "id": "proj-lec-sherif", "course": "IME735", "type": "Lecture", "title": "Project – Part 1 (Lecture)", "day": "Mon", "start": "20:00", "end": "22:00", "supervisor": "sherif", "groups": ["G2"], "instructor": "Dr. Sherif", "link": "https://teams.microsoft.com/meet/3783487328593?p=Sd4qrSTYyOpu7dMnwE", "status": "active" },
+  { "id": "proj-lec-ali", "course": "IME735", "type": "Lecture", "title": "Project – Part 1 (Lecture)", "day": "Mon", "start": "20:00", "end": "22:00", "supervisor": "ali", "groups": ["G3"], "instructor": "Dr. Ali", "link": "https://teams.microsoft.com/meet/3633500451794859?p=jOnhak8wIeeD2Y8fX4", "status": "active" },
+  { "id": "proj-lec-haddad", "course": "IME735", "type": "Lecture", "title": "Project – Part 1 (Lecture)", "day": "Mon", "start": "20:00", "end": "22:00", "supervisor": "haddad", "groups": ["G3"], "instructor": "Dr. M. Haddad", "link": "https://teams.microsoft.com/meet/3358759156446306?p=s1TJNoI5XVAxCsP3OZ", "status": "active" },
+  { "id": "proj-lec-awadallah", "course": "IME735", "type": "Lecture", "title": "Project – Part 1 (Lecture)", "day": "Mon", "start": "20:00", "end": "22:00", "supervisor": "awadallah", "groups": ["G3"], "instructor": "Dr. A. Awadallah", "link": "https://teams.microsoft.com/meet/3779312310302043?p=JnC57Yi8qZdhmz3EMj", "status": "active" },
+
+  { "id": "old-genai-mon-g12", "course": "IME732", "type": "Lecture", "day": "Mon", "start": "17:30", "end": "19:30", "groups": ["G1", "G2"], "instructor": "Prof. Mohammed Abdel Razek", "link": "https://teams.microsoft.com/meet/359359735745228?p=R1gNSSBENxTTD9g8JB", "status": "replaced", "note": "Original timetable: one shared session for G1 + G2. Replaced by the three group sections in v2." },
+  { "id": "old-bio-mon-g3", "course": "IME734", "type": "Lecture", "day": "Mon", "start": "17:30", "end": "19:30", "groups": ["G3"], "ref": "7", "instructor": "Dr. Safa Mohammed Gamal Osman", "link": "https://teams.microsoft.com/meet/3858522552574956?p=73YZ54cL2MoeJdcdFA", "status": "replaced", "note": "Original timetable: Monday Biomechanics was listed for G3 only. v2 lists it for all groups." }
+ ]
+}
+</script>
+
+<script>
+(() => {
+'use strict';
+/* ---------- storage / data ---------- */
+const RAW = document.getElementById('timetable-data').textContent;
+const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h); };
+const BASE_HASH = hash(RAW);
+const LS_DATA = 'aihc-timetable-edits', LS_PROFILE = 'aihc-timetable-profile';
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+
+let DATA = JSON.parse(RAW), dirty = false;
+(() => { try { const s = JSON.parse(lsGet(LS_DATA)); if (s && s.base === BASE_HASH && s.data) { DATA = s.data; dirty = true; } } catch (e) {} })();
+const saveData = () => { dirty = true; lsSet(LS_DATA, JSON.stringify({ base: BASE_HASH, data: DATA })); };
+
+const state = { tab: 'agenda', scope: 'mine', showPast: false, showReplaced: false, weekNo: null, filter: '', profile: null };
+(() => { let p = null; try { p = JSON.parse(lsGet(LS_PROFILE)); } catch (e) {} state.profile = p || { ...DATA.profile }; })();
+const saveProfile = () => lsSet(LS_PROFILE, JSON.stringify(state.profile));
+
+/* theme: 'auto' follows the system, 'light' / 'dark' force it (stored in this browser) */
+const LS_THEME = 'aihc-timetable-theme';
+const themeMode = () => { const t = lsGet(LS_THEME); return t === 'light' || t === 'dark' ? t : 'auto'; };
+function setTheme(t) {
+  if (t === 'auto') { lsDel(LS_THEME); document.documentElement.removeAttribute('data-theme'); }
+  else { lsSet(LS_THEME, t); document.documentElement.setAttribute('data-theme', t); }
+}
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const DAYNAME = { Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday', Mon: 'Monday' };
+const DAYS = ['Fri', 'Sat', 'Sun', 'Mon'];
+function addDays(iso, n) { const [y, m, d] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d + n)); return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`; }
+function fmtDate(iso, o) { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { timeZone: 'UTC', ...o }); }
+const shortDate = iso => fmtDate(iso, { day: 'numeric', month: 'short' });
+const longDate = iso => fmtDate(iso, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+function fmt12(t) { let [h, m] = t.split(':').map(Number); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${pad(m)} ${ap}`; }
+function nowLocal() {
+  const q = new URLSearchParams(location.search).get('now'); if (q) return q.slice(0, 16);
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: DATA.meta.timezone || 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+  const g = t => parts.find(p => p.type === t).value;
+  return `${g('year')}-${g('month')}-${g('day')}T${g('hour')}:${g('minute')}`;
+}
+const minsBetween = (a, b) => Math.round((Date.parse(b + ':00Z') - Date.parse(a + ':00Z')) / 60000);
+function human(mins) { if (mins < 1) return 'now'; const d = Math.floor(mins / 1440), h = Math.floor(mins % 1440 / 60), m = mins % 60; return (d ? d + 'd ' : '') + (h ? h + 'h ' : '') + (!d ? m + 'm' : '').trim(); }
+const weekStart = w => addDays(DATA.calendar.firstWeekStart, 7 * (w - 1));
+const weekOfDate = d => Math.floor((Date.parse(d) - Date.parse(DATA.calendar.firstWeekStart)) / 864e5 / 7) + 1;
+const course = id => DATA.courses.find(c => c.id === id) || { id, code: id, title: id, hue: 210 };
+const titleOf = s => s.title || course(s.course).title;
+const supById = id => DATA.supervisors.find(x => x.id === id);
+const mySup = () => DATA.supervisors.find(x => x.projects.includes(+state.profile.projectNumber));
+function isMine(s) {
+  if (s.supervisor) { const m = mySup(); return !!m && m.id === s.supervisor; }
+  const g = s.groups || ['all']; return g.includes('all') || g.includes(state.profile.lectureGroup);
+}
+function eventsIn(from, to) { return (DATA.calendar.events || []).filter(e => e.date <= to && (e.endDate || e.date) >= from).sort((a, b) => a.date.localeCompare(b.date)); }
+const evPill = e => `<span class="pill ${esc(e.type)}" title="${esc(e.note || '')}">${esc(e.title)}</span>`;
+
+/* ---------- occurrences ---------- */
+function getOcc(scope = state.scope) {
+  const cal = DATA.calendar, out = [], me = scope === 'mine';
+  for (let w = 1; w <= cal.weeks; w++) {
+    const ws = weekStart(w);
+    for (const s of DATA.sessions) {
+      if (s.status === 'cancelled') continue;
+      if (s.status === 'replaced' && !state.showReplaced) continue;
+      if (s.weeks && !s.weeks.includes(w)) continue;
+      if (me && !isMine(s)) continue;
+      const date = addDays(ws, cal.dayOffsets[s.day] ?? 0);
+      if ((cal.noClass || []).some(r => date >= r.from && date <= r.to)) continue;
+      out.push({ s, w, date, start: `${date}T${s.start}`, end: `${date}T${s.end}`, flags: [...(s.flags || [])] });
+    }
+  }
+  out.sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
+  if (me) {
+    const act = out.filter(o => o.s.status === 'active');
+    for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {
+      const a = act[i], b = act[j];
+      if (a.date === b.date && a.start < b.end && b.start < a.end) {
+        a.flags.push(`Time clash with ${titleOf(b.s)}`); b.flags.push(`Time clash with ${titleOf(a.s)}`);
+      }
+    }
+  }
+  return out;
+}
+function defaultWeek() {
+  const now = nowLocal(), nxt = getOcc('mine').find(o => o.end >= now && o.s.status === 'active');
+  if (nxt) return nxt.w;
+  return Math.min(Math.max(weekOfDate(now.slice(0, 10)), 1), DATA.calendar.weeks);
+}
+
+/* ---------- small renderers ---------- */
+const joinBtn = (s, sm) => s.link ? `<a class="btn ${sm ? 'sm' : ''}" href="${esc(s.link)}" target="_blank" rel="noopener noreferrer">Join</a>` : `<span class="nolink">No link yet</span>`;
+const groupsLabel = s => s.supervisor ? `Project group ${(supById(s.supervisor) || {}).projectGroup ?? '?'}` : (s.groups || ['all']).map(g => g === 'all' ? 'All groups' : g).join(' + ');
+const flagsHTML = fl => fl.map(f => `<span class="flag">⚠ ${esc(f)}</span>`).join('');
+const refHTML = s => s.ref ? ` <span class="ref">(${esc(s.ref)})</span>` : '';
+const codeChip = c => `<span class="code">${esc(c.code)}</span>`;
+
+function row(o, now) {
+  const s = o.s, c = course(s.course), live = o.start <= now && now < o.end, past = o.end < now;
+  return `<div class="row ${live ? 'live' : ''} ${past ? 'past' : ''} ${s.status !== 'active' ? 'old' : ''}" style="--h:${c.hue}">
+    <div class="when"><b>${fmtDate(o.date, { weekday: 'short' })}</b><span>${shortDate(o.date)}</span></div>
+    <div class="time">${fmt12(s.start)} – ${fmt12(s.end)}</div>
+    <div class="what"><div class="t">${codeChip(c)}${esc(titleOf(s))}${refHTML(s)}</div>
+      <div class="m">${esc(s.type || '')} · ${esc(s.instructor || '')} · ${esc(groupsLabel(s))}${s.status === 'replaced' ? ' · <b>Superseded</b>' : ''}</div>
+      ${flagsHTML(o.flags)}${s.note && s.status !== 'active' ? `<div class="m">${esc(s.note)}</div>` : ''}</div>
+    <div class="go">${live ? '<span class="pill live">LIVE</span> ' : ''}${s.status === 'active' ? joinBtn(s) : ''}</div></div>`;
+}
+function card(o, now) {
+  const s = o.s, c = course(s.course), live = o.start <= now && now < o.end;
+  return `<div class="card ${live ? 'live' : ''}" style="--h:${c.hue};${s.status !== 'active' ? 'opacity:.6' : ''}">
+    <div class="t">${codeChip(c)}${esc(titleOf(s))}${refHTML(s)}</div>
+    <div class="time">${fmt12(s.start)} – ${fmt12(s.end)}</div>
+    <div class="m">${esc(s.type || '')} · ${esc(s.instructor || '')}</div>
+    <div class="m">${esc(groupsLabel(s))}${s.status === 'replaced' ? ' · Superseded' : ''}</div>
+    ${flagsHTML(o.flags)}<div style="margin-top:6px">${s.status === 'active' ? joinBtn(s, true) : ''}</div></div>`;
+}
+
+/* ---------- views ---------- */
+function headerHTML() {
+  const m = DATA.meta, p = state.profile, sp = mySup();
+  const th = themeMode();
+  return `<header class="appbar"><div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg></div>
+    <div><h1>${esc(m.title)}</h1><div class="sub">${esc(m.institution)} · ${esc(m.academicYear)} · Times in ${esc(m.timezone)} · ${esc(m.version)} · updated ${esc(m.lastUpdated)}</div></div></div>
+    <div class="appbar-r"><div class="seg" role="group" aria-label="Theme">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button data-act="theme" data-v="${k}" class="${th === k ? 'on' : ''}" aria-pressed="${th === k}">${l}</button>`).join('')}</div></div></header>
+  ${dirty ? `<div class="note">You have edits saved in this browser only. Open the <b>Data</b> tab and press <b>Download updated HTML</b> to make them permanent.</div>` : ''}
+  <div class="bar">
+    <label>Lecture group <select data-change="lg">${DATA.groups.map(g => `<option ${g.id === p.lectureGroup ? 'selected' : ''}>${esc(g.id)}</option>`).join('')}</select></label>
+    <label>Project # <input type="number" min="1" max="99" value="${esc(p.projectNumber)}" data-change="pn"></label>
+    <span class="sub">${sp ? `Project group ${sp.projectGroup} · ${esc(sp.name)}` : '<b style="color:var(--warn)">Project number not found</b>'}</span>
+    <span style="flex:1"></span>
+    <div class="seg"><button data-act="scope" data-v="mine" class="${state.scope === 'mine' ? 'on' : ''}">My schedule</button><button data-act="scope" data-v="all" class="${state.scope === 'all' ? 'on' : ''}">Everything</button></div>
+  </div>`;
+}
+const TABS = [['agenda', 'Agenda'], ['week', 'Week view'], ['semester', 'Semester'], ['projects', 'Projects'], ['students', 'Students'], ['data', 'Data']];
+const tabsHTML = () => `<div class="tabs">${TABS.map(([k, l]) => `<button data-act="tab" data-v="${k}" class="${state.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+
+function heroHTML() {
+  const now = nowLocal(), occ = getOcc('mine').filter(o => o.s.status === 'active');
+  const live = occ.filter(o => o.start <= now && now < o.end), next = occ.find(o => o.start > now);
+  const one = (o, live) => { const c = course(o.s.course); return `<div class="hero" style="--h-c:hsl(${c.hue} 62% 48%)"><div>
+      <div class="k ${live ? 'live' : ''}">${live ? 'Live now' : 'Up next · in ' + human(minsBetween(now, o.start))}</div>
+      <div class="t">${esc(titleOf(o.s))}${refHTML(o.s)}</div>
+      <div class="m">${esc(o.s.type || '')} · ${esc(o.s.instructor || '')} · ${fmtDate(o.date, { weekday: 'long', day: 'numeric', month: 'short' })}, ${fmt12(o.s.start)} – ${fmt12(o.s.end)}</div>
+      ${flagsHTML(o.flags)}</div><div>${joinBtn(o.s)}</div></div>`; };
+  let h = live.map(o => one(o, true)).join('');
+  if (next) h += one(next, false);
+  return h || `<div class="empty">No more sessions scheduled for your profile.</div>`;
+}
+
+function agendaHTML() {
+  const now = nowLocal(); let occ = getOcc();
+  if (!state.showPast) occ = occ.filter(o => o.end >= now);
+  const byW = {}; occ.forEach(o => (byW[o.w] ||= []).push(o));
+  const ws = Object.keys(byW).map(Number).sort((a, b) => a - b);
+  const tools = `<div class="nav"><label class="sub"><input type="checkbox" data-change="past" ${state.showPast ? 'checked' : ''}> Show past sessions</label>
+    <label class="sub"><input type="checkbox" data-change="old" ${state.showReplaced ? 'checked' : ''}> Show superseded sessions</label>
+    <span style="flex:1"></span><button class="btn ghost sm" data-act="ics">Download calendar (.ics)</button></div>`;
+  const body = ws.map((w, i) => {
+    const a = weekStart(w), b = addDays(a, 3), evs = eventsIn(a, addDays(a, 6)), n = DATA.calendar.weekNotes?.[w];
+    return `<details class="week" ${i === 0 ? 'open' : ''}><summary><b>Week ${w}</b><span class="sub">${shortDate(a)} – ${shortDate(b)}</span>${evs.map(evPill).join('')}${n ? '<span class="pill warn">calendar note</span>' : ''}<span class="sub" style="margin-left:auto">${byW[w].length} sessions</span></summary>
+      ${n ? `<div class="note" style="margin:0 14px 8px">${esc(n)}</div>` : ''}${byW[w].map(o => row(o, now)).join('')}</details>`;
+  }).join('');
+  return heroHTML() + tools + (body || '<div class="empty">Nothing to show.</div>');
+}
+
+function weekHTML() {
+  if (state.weekNo == null) state.weekNo = defaultWeek();
+  const w = state.weekNo, now = nowLocal(), ws = weekStart(w), occ = getOcc().filter(o => o.w === w);
+  const nav = `<div class="nav"><button class="btn ghost sm" data-act="wk" data-v="-1" ${w <= 1 ? 'disabled' : ''}>← Prev</button>
+    <b>Week ${w} <span class="sub">· ${shortDate(ws)} – ${shortDate(addDays(ws, 3))}</span></b>
+    <button class="btn ghost sm" data-act="wk" data-v="1" ${w >= DATA.calendar.weeks ? 'disabled' : ''}>Next →</button>
+    <button class="btn ghost sm" data-act="wk" data-v="now">This week</button>
+    ${eventsIn(ws, addDays(ws, 6)).map(evPill).join('')}</div>${DATA.calendar.weekNotes?.[w] ? `<div class="note">${esc(DATA.calendar.weekNotes[w])}</div>` : ''}`;
+  const cols = DAYS.map(d => {
+    const date = addDays(ws, DATA.calendar.dayOffsets[d]), list = occ.filter(o => o.date === date);
+    const off = (DATA.calendar.noClass || []).find(r => date >= r.from && date <= r.to);
+    const evs = (DATA.calendar.events || []).filter(e => e.date <= date && (e.endDate || e.date) >= date && e.type === 'exam');
+    return `<div class="day"><h3>${DAYNAME[d]} <span>${shortDate(date)}</span></h3>${evs.map(evPill).join('')}
+      ${off ? `<div class="empty">${esc(off.label)}</div>` : list.length ? list.map(o => card(o, now)).join('') : '<div class="empty">No sessions</div>'}</div>`;
+  }).join('');
+  return nav + `<div class="grid4">${cols}</div>`;
+}
+
+function semesterHTML() {
+  const cal = DATA.calendar, nowD = nowLocal().slice(0, 10), cw = weekOfDate(nowD);
+  const rows = [];
+  for (let w = 1; w <= cal.weeks; w++) {
+    const a = weekStart(w), evs = eventsIn(a, addDays(a, 6)), n = cal.weekNotes?.[w];
+    const cnt = getOcc('mine').filter(o => o.w === w && o.s.status === 'active').length;
+    rows.push(`<tr class="${w === cw ? 'cur' : ''}"><td><b>${w}</b></td><td>${fmtDate(a, { weekday: 'short', day: 'numeric', month: 'short' })} – ${fmtDate(addDays(a, 3), { weekday: 'short', day: 'numeric', month: 'short' })}</td>
+      <td>${evs.map(evPill).join(' ') || '<span class="sub">—</span>'}${n ? `<div class="m" style="color:var(--warn)">${esc(n)}</div>` : ''}</td><td>${cnt}</td><td><button class="btn ghost sm" data-act="openweek" data-v="${w}">Open</button></td></tr>`);
+  }
+  const keys = [...(cal.events || [])].sort((a, b) => a.date.localeCompare(b.date)).map(e => `<tr><td>${e.endDate && e.endDate !== e.date ? shortDate(e.date) + ' – ' + shortDate(e.endDate) : longDate(e.date)}</td><td>${evPill(e)}</td><td class="m">${esc(e.note || '')}</td></tr>`).join('');
+  return `<h2 style="margin-top:0">Key dates</h2><div class="tblwrap"><table><tr><th>Date</th><th>Event</th><th>Note</th></tr>${keys}</table></div>
+    <h2>Teaching weeks <span class="sub">(classes run Friday – Monday; “My sessions” counts your profile)</span></h2>
+    <div class="tblwrap"><table><tr><th>Wk</th><th>Class days</th><th>Events</th><th>My sessions</th><th></th></tr>${rows.join('')}</table></div>`;
+}
+
+function projectsHTML() {
+  const me = mySup(), now = nowLocal();
+  const sess = (sid, type) => DATA.sessions.find(s => s.supervisor === sid && s.type === type && s.status === 'active');
+  const nextOf = s => { if (!s) return null; return getOcc('all').find(o => o.s.id === s.id && o.end >= now); };
+  const mine = me ? `<div class="panel"><h3>Your project: #${esc(state.profile.projectNumber)} · Group ${me.projectGroup} · ${esc(me.name)}</h3>
+    <div class="cols3">${['Practical', 'Lecture'].map(t => { const s = sess(me.id, t), o = nextOf(s); return `<div><div class="m">${t} – ${s ? DAYNAME[s.day] + ' ' + fmt12(s.start) + ' – ' + fmt12(s.end) : ''}</div>
+      <div>${s ? joinBtn(s) : '<span class="nolink">No session</span>'}</div><div class="m">${o ? 'Next: ' + longDate(o.date) : ''}</div></div>`; }).join('')}</div></div>` : '<div class="note">Set your project number in the bar above.</div>';
+  const trs = DATA.supervisors.map(sp => `<tr class="${me && me.id === sp.id ? 'me' : ''}"><td><b>${sp.projectGroup}</b></td><td>${esc(sp.name)}</td><td>${esc(sp.lectureGroup)}</td><td>${sp.projects.join(', ')}</td>
+    <td>${(() => { const s = sess(sp.id, 'Practical'); return s ? joinBtn(s, true) : '—'; })()}</td><td>${(() => { const s = sess(sp.id, 'Lecture'); return s ? joinBtn(s, true) : '—'; })()}</td></tr>`).join('');
+  return `${mine}
+  <h2>Find a project</h2><div class="bar" style="margin-top:0"><label>Project # <input type="number" min="1" id="plook" placeholder="e.g. 18"></label><span id="pout" class="sub">Type a project number.</span></div>
+  <h2>Supervisors &amp; project groups</h2><div class="tblwrap"><table><tr><th>Group</th><th>Supervisor</th><th>Lecture group</th><th>Projects</th><th>Fri practical</th><th>Mon lecture</th></tr>${trs}</table></div>
+  <div class="sub" style="margin-top:8px">Practical: Friday 5:00–7:00 PM · Lecture: Monday 8:00–10:00 PM (IME 735). Each supervisor has their own Teams meeting.</div>`;
+}
+
+function studentsHTML() {
+  return `<div class="bar" style="margin-top:0"><label style="flex:1">Search <input type="search" id="stsearch" style="flex:1;min-width:180px" placeholder="Type part of a name…" value="${esc(state.filter)}"></label>
+    <span class="sub" id="stcount"></span></div><div id="stout" class="cols3"></div>`;
+}
+function renderStudents() {
+  const q = state.filter.trim().toLowerCase(); let total = 0;
+  const html = DATA.groups.map(g => {
+    const list = g.students.map((n, i) => ({ n, i: i + 1 })).filter(x => !q || x.n.toLowerCase().includes(q));
+    total += list.length;
+    const hl = n => { if (!q) return esc(n); const k = n.toLowerCase().indexOf(q); return k < 0 ? esc(n) : esc(n.slice(0, k)) + '<mark>' + esc(n.slice(k, k + q.length)) + '</mark>' + esc(n.slice(k + q.length)); };
+    return `<div class="panel"><h3>Group ${esc(g.id.replace('G', ''))} <span class="sub">· ${list.length}${q ? ' of ' : ' / '}${g.students.length} students</span></h3>
+      <ul class="names">${list.map(x => `<li><i>${x.i}</i><span>${hl(x.n)}</span></li>`).join('') || '<li class="sub">No match</li>'}</ul></div>`;
+  }).join('');
+  $('#stout').innerHTML = html; $('#stcount').textContent = q ? `${total} match${total === 1 ? '' : 'es'}` : `${DATA.groups.reduce((a, g) => a + g.students.length, 0)} students`;
+}
+
+function dataHTML() {
+  const trs = DATA.sessions.map(s => `<tr style="${s.status !== 'active' ? 'opacity:.6' : ''}"><td>${codeChip(course(s.course))}${esc(titleOf(s))}${s.type ? ` <span class="m">· ${esc(s.type)}</span>` : ''}</td>
+    <td>${DAYNAME[s.day] || esc(s.day)}</td><td>${fmt12(s.start)}–${fmt12(s.end)}</td><td>${esc(groupsLabel(s))}</td><td>${esc(s.instructor || '')}</td>
+    <td>${s.link ? '✓' : '<span class="nolink">none</span>'}</td><td><span class="pill ${s.status === 'active' ? '' : 'warn'}">${esc(s.status)}</span></td>
+    <td><button class="btn ghost sm" data-act="edit" data-v="${esc(s.id)}">Edit</button></td></tr>`).join('');
+  return `<div class="info">Everything on this page is driven by one JSON block inside the HTML file. Edit sessions below, then <b>Download updated HTML</b> to keep the changes. You can also edit the JSON directly in any text editor (see the comment above the <code>&lt;script id="timetable-data"&gt;</code> tag).</div>
+  <div class="nav"><button class="btn" data-act="addsess">+ Add session</button><button class="btn" data-act="dlhtml">Download updated HTML</button>
+   <button class="btn ghost" data-act="dljson">Download JSON</button><label class="btn ghost" style="cursor:pointer">Import JSON<input type="file" accept=".json,application/json" data-change="import" hidden></label>
+   <button class="btn ghost danger" data-act="reset" ${dirty ? '' : 'disabled'}>Discard browser edits</button></div>
+  <div class="tblwrap"><table><tr><th>Session</th><th>Day</th><th>Time</th><th>For</th><th>Instructor</th><th>Link</th><th>Status</th><th></th></tr>${trs}</table></div>
+  <details style="margin-top:14px"><summary class="sub" style="cursor:pointer">Advanced – edit everything (courses, calendar, supervisors, students…) as JSON</summary>
+   <textarea id="rawjson" rows="16" spellcheck="false">${esc(JSON.stringify(DATA, null, 1))}</textarea><div class="acts"><button class="btn" data-act="applyjson">Apply JSON</button></div></details>`;
+}
+
+/* ---------- editor dialog ---------- */
+function openEditor(id) {
+  const isNew = !id;
+  const s = isNew ? { id: 'sess-' + Date.now().toString(36), course: DATA.courses[0].id, type: 'Lecture', day: 'Fri', start: '14:00', end: '16:00', groups: ['all'], status: 'active' } : DATA.sessions.find(x => x.id === id);
+  const opt = (arr, v) => arr.map(([val, lab]) => `<option value="${esc(val)}" ${val === v ? 'selected' : ''}>${esc(lab)}</option>`).join('');
+  const dlg = $('#dlg');
+  dlg.innerHTML = `<h3 style="margin-top:0">${isNew ? 'Add session' : 'Edit session'}</h3><div class="form" data-id="${esc(s.id)}" data-new="${isNew}">
+    <label>Course<select name="course">${opt(DATA.courses.map(c => [c.id, `${c.code} – ${c.title}`]), s.course)}</select></label>
+    <label>Type<input name="type" value="${esc(s.type || '')}" placeholder="Lecture / Practical / Section"></label>
+    <label class="full">Title override <span>(blank = course title)</span><input name="title" value="${esc(s.title || '')}"></label>
+    <label>Day<select name="day">${opt(DAYS.map(d => [d, DAYNAME[d]]), s.day)}</select></label>
+    <label>Status<select name="status">${opt([['active', 'Active'], ['replaced', 'Superseded (hidden)'], ['cancelled', 'Cancelled (hidden)']], s.status)}</select></label>
+    <label>Start<input type="time" name="start" value="${esc(s.start)}"></label><label>End<input type="time" name="end" value="${esc(s.end)}"></label>
+    <label>Groups <span>(comma list: all, G1, G2, G3)</span><input name="groups" value="${esc((s.groups || ['all']).join(', '))}"></label>
+    <label>Project supervisor<select name="supervisor">${opt([['', '— none —'], ...DATA.supervisors.map(x => [x.id, x.short])], s.supervisor || '')}</select></label>
+    <label>Instructor<input name="instructor" value="${esc(s.instructor || '')}"></label><label>Ref <span>(e.g. the “(12)” in the PDF)</span><input name="ref" value="${esc(s.ref || '')}"></label>
+    <label class="full">Teams link<input name="link" value="${esc(s.link || '')}" placeholder="https://teams.microsoft.com/meet/…"></label>
+    <label class="full">Note<input name="note" value="${esc(s.note || '')}"></label></div>
+    <div class="acts">${isNew ? '' : '<button class="btn danger" data-act="delsess">Delete</button>'}<span style="flex:1"></span><button class="btn ghost" data-act="closedlg">Cancel</button><button class="btn" data-act="savesess">Save</button></div>`;
+  dlg.showModal();
+}
+function saveSession() {
+  const f = $('#dlg .form'), v = n => f.querySelector(`[name="${n}"]`).value.trim();
+  if (!v('start') || !v('end') || v('end') <= v('start')) return toast('Check the start and end times.');
+  const link = v('link'); if (link && !/^https?:\/\//i.test(link)) return toast('The link must start with http:// or https://');
+  const o = { id: f.dataset.id, course: v('course'), type: v('type') || undefined, title: v('title') || undefined, day: v('day'), start: v('start'), end: v('end'),
+    groups: v('groups').split(',').map(x => x.trim()).filter(Boolean), supervisor: v('supervisor') || undefined, instructor: v('instructor') || undefined, ref: v('ref') || undefined, link: link || undefined, status: v('status'), note: v('note') || undefined };
+  if (!o.groups.length) o.groups = ['all'];
+  const old = DATA.sessions.find(x => x.id === o.id);
+  if (old) { if (old.flags) o.flags = old.flags; Object.keys(old).forEach(k => { if (!(k in o) && !['type', 'title', 'supervisor', 'instructor', 'ref', 'link', 'note'].includes(k)) o[k] = old[k]; }); DATA.sessions[DATA.sessions.indexOf(old)] = o; }
+  else DATA.sessions.push(o);
+  saveData(); $('#dlg').close(); render(); toast('Saved. Download the updated HTML to keep it permanently.');
+}
+
+/* ---------- export ---------- */
+function download(name, mime, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 600); }
+function downloadHtml() {
+  const clone = document.documentElement.cloneNode(true);
+  clone.querySelector('#app').innerHTML = '';
+  clone.removeAttribute('data-theme');
+  const d = JSON.parse(JSON.stringify(DATA)); d.meta.lastUpdated = nowLocal().slice(0, 10);
+  clone.querySelector('#timetable-data').textContent = '\n' + JSON.stringify(d, null, 1).replace(/</g, '\\u003c') + '\n';
+  download('AI_Healthcare_Timetable.html', 'text/html', '<!doctype html>\n' + clone.outerHTML);
+}
+function downloadIcs() {
+  const esci = t => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  const st = x => x.replace(/[-:]/g, '') + '00';
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AI Healthcare Timetable//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:AI in Healthcare – my schedule'];
+  getOcc('mine').filter(o => o.s.status === 'active').forEach(o => {
+    L.push('BEGIN:VEVENT', `UID:${o.s.id}-${o.date}@aihc-timetable`, `DTSTAMP:${st(nowLocal())}`, `DTSTART:${st(o.start)}`, `DTEND:${st(o.end)}`,
+      `SUMMARY:${esci(course(o.s.course).code + ' ' + titleOf(o.s) + (o.s.type ? ' (' + o.s.type + ')' : ''))}`,
+      `DESCRIPTION:${esci((o.s.instructor || '') + (o.s.link ? '\nJoin: ' + o.s.link : ''))}`);
+    if (o.s.link) L.push(`LOCATION:${esci(o.s.link)}`, `URL:${o.s.link}`);
+    L.push('END:VEVENT');
+  });
+  L.push('END:VCALENDAR'); download('my-timetable.ics', 'text/calendar', L.join('\r\n'));
+}
+function applyData(d, msg) {
+  if (!d || !Array.isArray(d.sessions) || !d.calendar || !Array.isArray(d.courses)) return toast('That JSON is missing sessions, calendar or courses.');
+  DATA = d; saveData(); render(); toast(msg);
+}
+
+/* ---------- render / events ---------- */
+function panelHTML() {
+  return { agenda: agendaHTML, week: weekHTML, semester: semesterHTML, projects: projectsHTML, students: studentsHTML, data: dataHTML }[state.tab]();
+}
+function render() {
+  $('#app').innerHTML = `${headerHTML()}${tabsHTML()}<main id="panel">${panelHTML()}</main>
+    <footer>Links open in Microsoft Teams. Session times follow the timetable PDFs; always confirm exam weeks and holidays with the college.</footer><dialog id="dlg"></dialog><div id="toast"></div>`;
+  if (state.tab === 'students') { renderStudents(); $('#stsearch').addEventListener('input', e => { state.filter = e.target.value; renderStudents(); }); }
+  if (state.tab === 'projects') $('#plook').addEventListener('input', e => {
+    const n = +e.target.value, sp = DATA.supervisors.find(x => x.projects.includes(n));
+    $('#pout').innerHTML = !e.target.value ? 'Type a project number.' : sp ? `Project <b>${n}</b> → group ${sp.projectGroup} · <b>${esc(sp.name)}</b> (lecture group ${esc(sp.lectureGroup)})` : 'No project with that number.';
+  });
+}
+let tt; function toast(m) { const t = $('#toast'); if (!t) return; t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2800); }
+
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a || a.disabled) return;
+  const v = a.dataset.v, act = a.dataset.act;
+  if (act === 'theme') { setTheme(v); render(); }
+  else if (act === 'tab') { state.tab = v; render(); }
+  else if (act === 'scope') { state.scope = v; render(); }
+  else if (act === 'wk') { state.weekNo = v === 'now' ? defaultWeek() : Math.min(Math.max((state.weekNo ?? defaultWeek()) + +v, 1), DATA.calendar.weeks); render(); }
+  else if (act === 'openweek') { state.weekNo = +v; state.tab = 'week'; render(); }
+  else if (act === 'ics') downloadIcs();
+  else if (act === 'edit') openEditor(v);
+  else if (act === 'addsess') openEditor(null);
+  else if (act === 'closedlg') $('#dlg').close();
+  else if (act === 'savesess') saveSession();
+  else if (act === 'delsess') { if (confirm('Delete this session?')) { DATA.sessions = DATA.sessions.filter(s => s.id !== $('#dlg .form').dataset.id); saveData(); $('#dlg').close(); render(); } }
+  else if (act === 'dlhtml') downloadHtml();
+  else if (act === 'dljson') download('timetable-data.json', 'application/json', JSON.stringify(DATA, null, 1));
+  else if (act === 'reset') { if (confirm('Discard all edits stored in this browser?')) { lsDel(LS_DATA); DATA = JSON.parse(RAW); dirty = false; render(); } }
+  else if (act === 'applyjson') { try { applyData(JSON.parse($('#rawjson').value), 'JSON applied.'); } catch (err) { toast('Invalid JSON: ' + err.message); } }
+});
+document.addEventListener('change', e => {
+  const k = e.target.dataset.change; if (!k) return;
+  if (k === 'lg') { state.profile.lectureGroup = e.target.value; saveProfile(); render(); }
+  else if (k === 'pn') { state.profile.projectNumber = +e.target.value; const sp = mySup(); if (sp) state.profile.lectureGroup = sp.lectureGroup; saveProfile(); render(); }
+  else if (k === 'past') { state.showPast = e.target.checked; render(); }
+  else if (k === 'old') { state.showReplaced = e.target.checked; render(); }
+  else if (k === 'import') { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { applyData(JSON.parse(t), 'Imported.'); } catch (err) { toast('Invalid JSON file.'); } }); }
+});
+render();
+})();
+</script>
+</body>
+</html>
